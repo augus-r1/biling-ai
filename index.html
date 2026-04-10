@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>笔灵AI - 智能写作助手</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #a5b4fc;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --radius: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh;
+        }
+        .navbar {
+            background: var(--card); border-bottom: 1px solid var(--border); padding: 0 24px;
+            height: 64px; display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .logo { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; color: var(--primary); cursor: default; }
+        .logo-icon {
+            width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 18px;
+        }
+        .nav-actions { display: flex; align-items: center; gap: 12px; }
+        .user-badge {
+            display: flex; align-items: center; gap: 8px; padding: 6px 14px;
+            background: rgba(99,102,241,0.08); border-radius: 20px; font-size: 13px; color: var(--primary);
+        }
+        .user-badge .plan-tag {
+            background: var(--primary); color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+        }
+        .btn {
+            padding: 8px 20px; border-radius: 8px; border: none; cursor: pointer;
+            font-size: 14px; font-weight: 500; transition: all 0.2s;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99,102,241,0.3); }
+        .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-ghost { background: transparent; color: var(--text-light); padding: 8px; }
+        .btn-ghost:hover { color: var(--primary); background: rgba(99,102,241,0.05); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #16a34a; }
+        .btn-lg { padding: 12px 32px; font-size: 16px; border-radius: 10px; }
+        .btn-sm { padding: 6px 14px; font-size: 13px; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+        .main-container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+        .hero { text-align: center; padding: 40px 20px 32px; }
+        .hero h1 {
+            font-size: 36px; font-weight: 800; margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .hero p { font-size: 16px; color: var(--text-light); max-width: 600px; margin: 0 auto 24px; }
+        .scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 24px; }
+        .scene-card {
+            background: var(--card); border: 2px solid var(--border); border-radius: var(--radius);
+            padding: 14px; cursor: pointer; transition: all 0.2s; text-align: center;
+        }
+        .scene-card:hover { border-color: var(--primary-light); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .scene-card.active { border-color: var(--primary); background: rgba(99,102,241,0.05); }
+        .scene-icon { font-size: 26px; margin-bottom: 6px; }
+        .scene-name { font-size: 14px; font-weight: 600; }
+        .scene-desc { font-size: 12px; color: var(--text-light); margin-top: 3px; }
+        .workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; min-height: 480px; }
+        @media (max-width: 768px) { .workspace { grid-template-columns: 1fr; } }
+        .panel {
+            background: var(--card); border-radius: var(--radius); border: 1px solid var(--border);
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+        .panel-header {
+            padding: 14px 20px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 15px;
+        }
+        .panel-body { flex: 1; padding: 20px; display: flex; flex-direction: column; }
+        .input-group { margin-bottom: 14px; }
+        .input-group label { display: block; font-size: 13px; font-weight: 600; color: var(--text-light); margin-bottom: 5px; }
+        .input-group input, .input-group textarea, .input-group select {
+            width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px;
+            font-size: 14px; font-family: inherit; transition: border-color 0.2s; background: var(--bg);
+        }
+        .input-group input:focus, .input-group textarea:focus, .input-group select:focus {
+            outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,0.1);
+        }
+        .input-group textarea { min-height: 100px; resize: vertical; }
+        .input-group select { cursor: pointer; }
+        .options-row { display: flex; gap: 12px; }
+        .options-row .input-group { flex: 1; }
+        .generate-bar {
+            padding: 14px 20px; border-top: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .generate-bar .remaining { font-size: 13px; color: var(--text-light); }
+        .generate-bar .remaining strong { color: var(--primary); }
+        .output-content { flex: 1; overflow-y: auto; padding: 20px; font-size: 15px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+        .output-placeholder {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100%; color: var(--text-light); text-align: center;
+        }
+        .output-placeholder .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+        .output-actions { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+        .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+        .loading-dots span {
+            width: 8px; height: 8px; background: var(--primary); border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+        .pricing-section { padding: 60px 20px; text-align: center; }
+        .pricing-section h2 { font-size: 30px; font-weight: 700; margin-bottom: 10px; }
+        .pricing-section > p { color: var(--text-light); margin-bottom: 36px; font-size: 15px; }
+        .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; max-width: 1000px; margin: 0 auto; }
+        .pricing-card {
+            background: var(--card); border: 2px solid var(--border); border-radius: 16px;
+            padding: 28px 22px; text-align: left; transition: all 0.2s; position: relative;
+        }
+        .pricing-card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
+        .pricing-card.popular { border-color: var(--primary); }
+        .pricing-card.popular::before {
+            content: "最受欢迎"; position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+            background: var(--primary); color: white; font-size: 12px; font-weight: 600; padding: 4px 16px; border-radius: 20px;
+        }
+        .pricing-card .plan-name { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+        .pricing-card .plan-price { font-size: 34px; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
+        .pricing-card .plan-price span { font-size: 15px; font-weight: 400; color: var(--text-light); }
+        .pricing-card .plan-desc { font-size: 13px; color: var(--text-light); margin-bottom: 18px; }
+        .pricing-card .plan-features { list-style: none; margin-bottom: 22px; }
+        .pricing-card .plan-features li { padding: 5px 0; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+        .pricing-card .plan-features li::before { content: "✓"; color: var(--success); font-weight: 700; }
+        .pricing-card .plan-features li.disabled { color: #cbd5e1; }
+        .pricing-card .plan-features li.disabled::before { content: "—"; color: #cbd5e1; }
+        .pricing-card .btn { width: 100%; justify-content: center; }
+        .footer { text-align: center; padding: 40px 20px; color: var(--text-light); font-size: 13px; border-top: 1px solid var(--border); margin-top: 40px; }
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: var(--card); border-radius: 16px; padding: 32px; max-width: 420px; width: 90%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        .modal h3 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+        .modal p { color: var(--text-light); font-size: 14px; margin-bottom: 20px; }
+        .modal .input-group { margin-bottom: 16px; }
+        .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+        .toast {
+            position: fixed; bottom: 24px; right: 24px; background: var(--text); color: white;
+            padding: 12px 24px; border-radius: 10px; font-size: 14px; z-index: 300;
+            transform: translateY(100px); opacity: 0; transition: all 0.3s;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .word-count { text-align: right; font-size: 12px; color: var(--text-light); }
+        .code-input-row { display: flex; gap: 10px; }
+        .code-input-row input { flex: 1; }
+        .code-input-row .btn { white-space: nowrap; }
+        .section-divider {
+            display: flex; align-items: center; gap: 16px; margin: 20px 0; color: var(--text-light); font-size: 13px;
+        }
+        .section-divider::before, .section-divider::after {
+            content: ''; flex: 1; height: 1px; background: var(--border);
+        }
+    </style>
+</head>
+<body>
+
+<!-- 导航栏 -->
+<nav class="navbar">
+    <div class="logo">
+        <div class="logo-icon">✍️</div>
+        笔灵AI
+    </div>
+    <div class="nav-actions" id="navActions">
+        <!-- 动态渲染：未登录显示登录按钮，已登录显示用户信息 -->
+    </div>
+</nav>
+
+<!-- 登录弹窗 -->
+<div class="modal-overlay" id="loginModal">
+    <div class="modal">
+        <h3>📱 手机号登录</h3>
+        <p>输入手机号和验证码即可使用</p>
+        <div class="input-group">
+            <label>手机号</label>
+            <input type="tel" id="loginPhone" placeholder="请输入手机号" maxlength="11" />
+        </div>
+        <div class="input-group">
+            <label>验证码</label>
+            <div class="code-input-row">
+                <input type="text" id="loginCode" placeholder="6位数字验证码" maxlength="6" />
+                <button class="btn btn-outline" id="sendCodeBtn" onclick="sendCode()">发送验证码</button>
+            </div>
+        </div>
+        <div class="section-divider">体验模式：输入任意6位数字即可登录</div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeLogin()">取消</button>
+            <button class="btn btn-primary" onclick="doLogin()">登录</button>
+        </div>
+    </div>
+</div>
+
+<!-- Hero -->
+<section class="hero">
+    <h1>AI 驱动的智能写作助手</h1>
+    <p>小红书文案、公文写作、电商详情页、求职简历... 一键生成专业内容</p>
+</section>
+
+<!-- 主内容区 -->
+<div class="main-container">
+    <div class="scene-grid" id="sceneGrid">
+        <div class="scene-card active" data-scene="xiaohongshu" onclick="selectScene(this)">
+            <div class="scene-icon">📕</div>
+            <div class="scene-name">小红书文案</div>
+            <div class="scene-desc">种草笔记/干货分享</div>
+        </div>
+        <div class="scene-card" data-scene="gongwen" onclick="selectScene(this)">
+            <div class="scene-icon">📋</div>
+            <div class="scene-name">公文写作</div>
+            <div class="scene-desc">通知/报告/总结</div>
+        </div>
+        <div class="scene-card" data-scene="dianshang" onclick="selectScene(this)">
+            <div class="scene-icon">🛒</div>
+            <div class="scene-name">电商详情页</div>
+            <div class="scene-desc">商品描述/卖点提炼</div>
+        </div>
+        <div class="scene-card" data-scene="jianli" onclick="selectScene(this)">
+            <div class="scene-icon">📄</div>
+            <div class="scene-name">简历优化</div>
+            <div class="scene-desc">自我评价/经历润色</div>
+        </div>
+        <div class="scene-card" data-scene="ziyou" onclick="selectScene(this)">
+            <div class="scene-icon">✉️</div>
+            <div class="scene-name">求职信</div>
+            <div class="scene-desc">自荐信/求职邮件</div>
+        </div>
+        <div class="scene-card" data-scene="weixin" onclick="selectScene(this)">
+            <div class="scene-icon">💬</div>
+            <div class="scene-name">公众号推文</div>
+            <div class="scene-desc">软文/活动文案</div>
+        </div>
+    </div>
+
+    <div class="workspace">
+        <div class="panel">
+            <div class="panel-header">
+                <span>📝 输入需求</span>
+                <button class="btn btn-ghost btn-sm" onclick="clearInput()">清空</button>
+            </div>
+            <div class="panel-body">
+                <div class="input-group">
+                    <label>写作主题 / 关键词</label>
+                    <input type="text" id="topic" placeholder="例如：春季防晒霜推荐" />
+                </div>
+                <div class="input-group">
+                    <label>详细描述（可选）</label>
+                    <textarea id="description" placeholder="告诉我更多细节，比如目标受众、语气风格、要突出的卖点等..."></textarea>
+                </div>
+                <div class="options-row">
+                    <div class="input-group">
+                        <label>语气风格</label>
+                        <select id="tone">
+                            <option value="professional">专业严谨</option>
+                            <option value="casual">轻松活泼</option>
+                            <option value="humorous">幽默有趣</option>
+                            <option value="warm">温暖走心</option>
+                            <option value="excited">激动热情</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>内容长度</label>
+                        <select id="length">
+                            <option value="short">短篇（200-300字）</option>
+                            <option value="medium" selected>中篇（500-800字）</option>
+                            <option value="long">长篇（1000-1500字）</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="generate-bar">
+                <div class="remaining" id="remainInfo">登录后开始使用</div>
+                <button class="btn btn-primary" id="generateBtn" onclick="generate()">✨ 一键生成</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <span>📄 生成结果</span>
+                <div class="word-count" id="wordCount"></div>
+            </div>
+            <div class="output-content" id="outputArea">
+                <div class="output-placeholder">
+                    <div class="icon">✨</div>
+                    <div>AI 生成的内容将在这里显示</div>
+                    <div style="margin-top:8px;font-size:13px;">选择场景 → 填写需求 → 点击生成</div>
+                </div>
+            </div>
+            <div class="output-actions">
+                <button class="btn btn-outline btn-sm" onclick="copyResult()">📋 复制</button>
+                <button class="btn btn-outline btn-sm" onclick="regenerate()">🔄 重新生成</button>
+                <button class="btn btn-primary btn-sm" onclick="downloadResult()">📥 下载</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 定价区域 -->
+<section class="pricing-section" id="pricingSection">
+    <h2>选择适合你的套餐</h2>
+    <p>免费试用，满意再升级</p>
+    <div class="pricing-grid">
+        <div class="pricing-card" id="planCard-free">
+            <div class="plan-name">免费版</div>
+            <div class="plan-price">¥0<span>/月</span></div>
+            <div class="plan-desc">体验 AI 写作的魔力</div>
+            <ul class="plan-features">
+                <li>每天 3 次生成</li>
+                <li>6 种写作场景</li>
+                <li>5 种语气风格</li>
+                <li class="disabled">高级模板</li>
+                <li class="disabled">API 接入</li>
+            </ul>
+            <button class="btn btn-outline btn-lg" id="planBtn-free" disabled>当前套餐</button>
+        </div>
+        <div class="pricing-card popular" id="planCard-basic">
+            <div class="plan-name">基础版</div>
+            <div class="plan-price">¥19.9<span>/月</span></div>
+            <div class="plan-desc">日常写作完全够用</div>
+            <ul class="plan-features">
+                <li>每天 30 次生成</li>
+                <li>6 种写作场景</li>
+                <li>5 种语气风格</li>
+                <li>10+ 高级模板</li>
+                <li class="disabled">API 接入</li>
+            </ul>
+            <button class="btn btn-primary btn-lg" id="planBtn-basic" onclick="upgrade('basic')">立即升级</button>
+        </div>
+        <div class="pricing-card" id="planCard-pro">
+            <div class="plan-name">专业版</div>
+            <div class="plan-price">¥49.9<span>/月</span></div>
+            <div class="plan-desc">内容创作者首选</div>
+            <ul class="plan-features">
+                <li>每天 100 次生成</li>
+                <li>全部写作场景</li>
+                <li>全部语气风格</li>
+                <li>50+ 高级模板</li>
+                <li class="disabled">API 接入</li>
+            </ul>
+            <button class="btn btn-outline btn-lg" id="planBtn-pro" onclick="upgrade('pro')">立即升级</button>
+        </div>
+        <div class="pricing-card" id="planCard-ultimate">
+            <div class="plan-name">旗舰版</div>
+            <div class="plan-price">¥99<span>/月</span></div>
+            <div class="plan-desc">团队/企业无限使用</div>
+            <ul class="plan-features">
+                <li>无限次生成</li>
+                <li>全部写作场景</li>
+                <li>全部语气风格</li>
+                <li>全部高级模板</li>
+                <li>API 接入</li>
+            </ul>
+            <button class="btn btn-outline btn-lg" id="planBtn-ultimate" onclick="upgrade('ultimate')">立即升级</button>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <p>&copy; 2026 笔灵AI - 智能写作助手 | 用 AI 让写作更简单</p>
+</footer>
+
+<!-- 支付结果弹窗 -->
+<div class="modal-overlay" id="paymentModal">
+    <div class="modal">
+        <h3 id="paymentTitle">💳 升级套餐</h3>
+        <p id="paymentInfo"></p>
+        <div id="paymentContent"></div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closePayment()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    // ===== 配置 =====
+    const API_BASE = '/api'; // 部署到 Vercel 后自动指向后端
+    // 本地测试时改为: const API_BASE = 'http://localhost:3000/api';
+
+    // ===== 状态 =====
+    let state = {
+        currentScene: 'xiaohongshu',
+        token: null,
+        user: null,
+        lastResult: '',
+        isGenerating: false
+    };
+
+    // ===== 初始化 =====
+    function init() {
+        // 恢复登录状态
+        state.token = localStorage.getItem('biling_token');
+        if (state.token) {
+            checkAuth();
+        } else {
+            renderNav();
+        }
+    }
+
+    // ===== 导航栏渲染 =====
+    function renderNav() {
+        const nav = document.getElementById('navActions');
+        if (state.user) {
+            const remain = (state.user.dailyLimit > 999) ? '无限' : (state.user.dailyLimit - state.user.usedToday);
+            nav.innerHTML = `
+                <div class="user-badge">
+                    📱 ${state.user.phone}
+                    <span class="plan-tag">${state.user.planName}</span>
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="scrollToPricing()">升级</button>
+                <button class="btn btn-ghost btn-sm" onclick="logout()" title="退出登录">🚪</button>
+            `;
+            updateRemainInfo();
+        } else {
+            nav.innerHTML = `
+                <button class="btn btn-outline" onclick="scrollToPricing()">套餐</button>
+                <button class="btn btn-primary" onclick="showLogin()">登录 / 注册</button>
+            `;
+            document.getElementById('remainInfo').textContent = '登录后开始使用';
+        }
+    }
+
+    function updateRemainInfo() {
+        if (!state.user) return;
+        const remain = (state.user.dailyLimit > 999) ? '无限' : (state.user.dailyLimit - state.user.usedToday);
+        document.getElementById('remainInfo').innerHTML = `今日剩余：<strong>${remain}</strong> 次`;
+    }
+
+    // ===== 登录 =====
+    function showLogin() {
+        document.getElementById('loginModal').classList.add('show');
+        document.getElementById('loginPhone').focus();
+    }
+
+    function closeLogin() {
+        document.getElementById('loginModal').classList.remove('show');
+    }
+
+    function sendCode() {
+        const phone = document.getElementById('loginPhone').value.trim();
+        if (!/^1\d{10}$/.test(phone)) {
+            showToast('请输入正确的11位手机号');
+            return;
+        }
+        // 生产环境：调用短信API发送验证码
+        // 这里直接提示用户
+        const btn = document.getElementById('sendCodeBtn');
+        btn.disabled = true;
+        let sec = 60;
+        const timer = setInterval(() => {
+            sec--;
+            btn.textContent = `${sec}s`;
+            if (sec <= 0) { clearInterval(timer); btn.disabled = false; btn.textContent = '发送验证码'; }
+        }, 1000);
+        showToast('验证码已发送（体验模式：输入任意6位数字）');
+    }
+
+    async function doLogin() {
+        const phone = document.getElementById('loginPhone').value.trim();
+        const code = document.getElementById('loginCode').value.trim();
+
+        if (!/^1\d{10}$/.test(phone)) { showToast('请输入正确的手机号'); return; }
+        if (!/^\d{6}$/.test(code)) { showToast('请输入6位数字验证码'); return; }
+
+        try {
+            const res = await fetch(`${API_BASE}/auth`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone, code })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                showToast(err.error || '登录失败');
+                return;
+            }
+
+            const data = await res.json();
+            state.token = data.token;
+            state.user = data.user;
+            localStorage.setItem('biling_token', data.token);
+            closeLogin();
+            renderNav();
+            updatePricingUI();
+            showToast('登录成功！');
+        } catch (e) {
+            showToast('登录失败，请检查网络连接');
+        }
+    }
+
+    async function checkAuth() {
+        try {
+            const res = await fetch(`${API_BASE}/auth`, {
+                headers: { 'Authorization': `Bearer ${state.token}` }
+            });
+            if (!res.ok) {
+                logout();
+                return;
+            }
+            const data = await res.json();
+            state.user = data.user;
+            renderNav();
+            updatePricingUI();
+        } catch (e) {
+            // 离线模式，保留本地状态
+            renderNav();
+        }
+    }
+
+    function logout() {
+        state.token = null;
+        state.user = null;
+        localStorage.removeItem('biling_token');
+        renderNav();
+        showToast('已退出登录');
+    }
+
+    // ===== 场景选择 =====
+    function selectScene(el) {
+        document.querySelectorAll('.scene-card').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+        state.currentScene = el.dataset.scene;
+    }
+
+    // ===== 生成内容 =====
+    async function generate() {
+        if (state.isGenerating) return;
+
+        if (!state.token) {
+            showLogin();
+            showToast('请先登录');
+            return;
+        }
+
+        const topic = document.getElementById('topic').value.trim();
+        if (!topic) { showToast('请输入写作主题'); return; }
+
+        const description = document.getElementById('description').value.trim();
+        const tone = document.getElementById('tone').value;
+        const length = document.getElementById('length').value;
+
+        const toneMap = { professional: '专业严谨', casual: '轻松活泼', humorous: '幽默有趣', warm: '温暖走心', excited: '激动热情' };
+        const lengthMap = { short: '200-300字', medium: '500-800字', long: '1000-1500字' };
+
+        const userMessage = `写作主题：${topic}\n${description ? '详细描述：' + description + '\n' : ''}语气风格：${toneMap[tone]}\n内容长度：${lengthMap[length]}\n\n请根据以上要求生成内容。`;
+
+        state.isGenerating = true;
+        const btn = document.getElementById('generateBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loading-dots"><span></span><span></span><span></span></span> 生成中...';
+
+        const outputArea = document.getElementById('outputArea');
+        outputArea.innerHTML = '<div class="output-placeholder"><div class="loading-dots" style="font-size:24px"><span style="width:12px;height:12px"></span><span style="width:12px;height:12px"></span><span style="width:12px;height:12px"></span></div><div style="margin-top:16px">AI 正在创作中，请稍候...</div></div>';
+
+        try {
+            const res = await fetch(`${API_BASE}/generate`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${state.token}`
+                },
+                body: JSON.stringify({
+                    messages: [{ role: 'user', content: userMessage }],
+                    scene: state.currentScene
+                })
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                if (data.code === 'NOT_LOGGED_IN') {
+                    showLogin();
+                    showToast('请先登录');
+                } else if (data.code === 'LIMIT_EXCEEDED') {
+                    showToast(data.error);
+                    scrollToPricing();
+                } else {
+                    showToast(data.error || '生成失败');
+                }
+                outputArea.innerHTML = `<div class="output-placeholder"><div class="icon">⚠️</div><div>${data.error || '生成失败'}</div></div>`;
+                return;
+            }
+
+            state.lastResult = data.content;
+            state.token = data.token; // 更新token（含新用量）
+            localStorage.setItem('biling_token', data.token);
+
+            // 更新用量显示
+            if (data.usage) {
+                state.user.usedToday = data.usage.used;
+                state.user.dailyLimit = data.usage.limit;
+                state.user.planName = data.usage.planName;
+                updateRemainInfo();
+            }
+
+            outputArea.textContent = data.content;
+            document.getElementById('wordCount').textContent = `${data.content.length} 字`;
+            showToast('✅ 生成完成！');
+
+        } catch (e) {
+            outputArea.innerHTML = '<div class="output-placeholder"><div class="icon">❌</div><div>网络错误，请检查连接后重试</div></div>';
+            showToast('❌ 网络错误');
+        } finally {
+            state.isGenerating = false;
+            btn.disabled = false;
+            btn.innerHTML = '✨ 一键生成';
+        }
+    }
+
+    // ===== 支付升级 =====
+    async function upgrade(planType) {
+        if (!state.token) {
+            showLogin();
+            showToast('请先登录');
+            return;
+        }
+
+        const planNames = { basic: '基础版', pro: '专业版', ultimate: '旗舰版' };
+        const planPrices = { basic: '19.9', pro: '49.9', ultimate: '99' };
+
+        try {
+            const res = await fetch(`${API_BASE}/payment`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${state.token}`
+                },
+                body: JSON.stringify({ type: planType })
+            });
+
+            const data = await res.json();
+
+            if (data.payUrl) {
+                // 有支付链接，跳转支付
+                window.open(data.payUrl, '_blank');
+                showToast('正在跳转支付页面...');
+            } else {
+                // 支付未配置，显示联系方式
+                document.getElementById('paymentTitle').textContent = '💳 升级到' + planNames[planType];
+                document.getElementById('paymentInfo').textContent = `月费 ¥${planPrices[planType]}`;
+                document.getElementById('paymentContent').innerHTML = `
+                    <div style="background:var(--bg);padding:20px;border-radius:10px;margin-bottom:16px;">
+                        <p style="font-size:14px;color:var(--text);">支付功能正在配置中，请联系客服完成支付：</p>
+                        <div style="margin-top:12px;padding:12px;background:var(--card);border-radius:8px;border:1px solid var(--border);">
+                            <p style="font-size:13px;"><strong>微信号：</strong>（填你的客服微信号）</p>
+                            <p style="font-size:13px;margin-top:4px;"><strong>备注：</strong>升级${planNames[planType]}</p>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('paymentModal').classList.add('show');
+            }
+        } catch (e) {
+            showToast('操作失败，请稍后重试');
+        }
+    }
+
+    function closePayment() {
+        document.getElementById('paymentModal').classList.remove('show');
+    }
+
+    // ===== 定价 UI 更新 =====
+    function updatePricingUI() {
+        if (!state.user) return;
+        const plan = state.user.plan || 'free';
+        ['free', 'basic', 'pro', 'ultimate'].forEach(p => {
+            const btn = document.getElementById(`planBtn-${p}`);
+            if (p === plan) {
+                btn.disabled = true;
+                btn.textContent = '当前套餐';
+                btn.className = 'btn btn-outline btn-lg';
+            } else {
+                btn.disabled = false;
+                btn.textContent = '立即升级';
+                btn.className = p === 'basic' ? 'btn btn-primary btn-lg' : 'btn btn-outline btn-lg';
+            }
+        });
+    }
+
+    // ===== 工具函数 =====
+    function regenerate() { if (state.lastResult) generate(); }
+
+    function copyResult() {
+        if (!state.lastResult) { showToast('没有可复制的内容'); return; }
+        navigator.clipboard.writeText(state.lastResult).then(() => showToast('已复制到剪贴板！')).catch(() => {
+            const ta = document.createElement('textarea'); ta.value = state.lastResult;
+            document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+            document.body.removeChild(ta); showToast('已复制到剪贴板！');
+        });
+    }
+
+    function downloadResult() {
+        if (!state.lastResult) { showToast('没有可下载的内容'); return; }
+        const blob = new Blob([state.lastResult], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `笔灵AI_${new Date().toISOString().slice(0,10)}.txt`;
+        a.click(); URL.revokeObjectURL(a.href); showToast('已下载！');
+    }
+
+    function clearInput() {
+        document.getElementById('topic').value = '';
+        document.getElementById('description').value = '';
+        document.getElementById('tone').selectedIndex = 0;
+        document.getElementById('length').selectedIndex = 1;
+    }
+
+    function scrollToPricing() {
+        document.getElementById('pricingSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg; t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // ===== 启动 =====
+    init();
+</script>
+</body>
+</html>
